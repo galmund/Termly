@@ -1,0 +1,1058 @@
+<title>Termly</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: iOS-style single column (sidebar on desktop) — course chips, quick-add, due-date sections, collapsed Done */
+:root {
+  --bg: #f2f3f6;
+  --side: #e9ebf0;
+  --card: #ffffff;
+  --sheet: #f2f3f6;
+  --fill: rgb(30 50 90 / 0.065);
+  --line: rgb(20 28 45 / 0.11);
+  --ink: #121722;
+  --dim: #5a6271;
+  --faint: rgb(18 23 34 / 0.28);
+  --accent: #2c55c9;
+  --accent-soft: rgb(44 85 201 / 0.1);
+  --on-accent: #ffffff;
+  --bad: #c2372b;
+  --warn: #a2610a;
+  --good: #2a7650;
+  --bar: rgb(248 249 251 / 0.86);
+  --scrim: rgb(14 20 32 / 0.34);
+  --toast-bg: #1b2130;
+  --toast-ink: #f3f5f9;
+  --toast-accent: #9db6ff;
+  --shadow-card: 0 0 0 0.5px rgb(20 28 45 / 0.08), 0 1px 2px rgb(20 28 45 / 0.05);
+  --shadow-lift: 0 0 0 0.5px rgb(20 28 45 / 0.1), 0 24px 60px -16px rgb(14 24 44 / 0.35);
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --tabbar-h: 56px;
+  --sidebar-w: 252px;
+  --gutter-l: max(16px, env(safe-area-inset-left, 0px));
+  --gutter-r: max(16px, env(safe-area-inset-right, 0px));
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d1015; --side: #12161d; --card: #181c24; --sheet: #12161d;
+    --fill: rgb(160 180 220 / 0.1); --line: rgb(170 190 225 / 0.14);
+    --ink: #e8ecf3; --dim: rgb(205 215 232 / 0.62); --faint: rgb(205 215 232 / 0.3);
+    --accent: #8eaaf5; --accent-soft: rgb(142 170 245 / 0.14); --on-accent: #0b1020;
+    --bad: #ff6b5e; --warn: #e9ac45; --good: #5ec28c;
+    --bar: rgb(16 19 25 / 0.86); --scrim: rgb(0 0 0 / 0.55);
+    --toast-bg: #e8ecf3; --toast-ink: #121722; --toast-accent: #2c55c9;
+    --shadow-card: inset 0 0.5px 0 rgb(255 255 255 / 0.05), 0 0 0 0.5px rgb(170 190 225 / 0.1);
+    --shadow-lift: 0 0 0 0.5px rgb(170 190 225 / 0.14), 0 28px 64px -12px rgb(0 0 0 / 0.7);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d1015; --side: #12161d; --card: #181c24; --sheet: #12161d;
+  --fill: rgb(160 180 220 / 0.1); --line: rgb(170 190 225 / 0.14);
+  --ink: #e8ecf3; --dim: rgb(205 215 232 / 0.62); --faint: rgb(205 215 232 / 0.3);
+  --accent: #8eaaf5; --accent-soft: rgb(142 170 245 / 0.14); --on-accent: #0b1020;
+  --bad: #ff6b5e; --warn: #e9ac45; --good: #5ec28c;
+  --bar: rgb(16 19 25 / 0.86); --scrim: rgb(0 0 0 / 0.55);
+  --toast-bg: #e8ecf3; --toast-ink: #121722; --toast-accent: #2c55c9;
+  --shadow-card: inset 0 0.5px 0 rgb(255 255 255 / 0.05), 0 0 0 0.5px rgb(170 190 225 / 0.1);
+  --shadow-lift: 0 0 0 0.5px rgb(170 190 225 / 0.14), 0 28px 64px -12px rgb(0 0 0 / 0.7);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.4 var(--font);
+  letter-spacing: -0.011em;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+h1, h2, h3 { text-wrap: balance; margin: 0; }
+.tnum { font-variant-numeric: tabular-nums; }
+.press { transition: transform 160ms var(--ease-out); }
+.press:active { transform: scale(0.97); }
+
+.main-wrap { min-width: 0; }
+.main {
+  max-width: 680px;
+  margin: 0 auto;
+  padding-left: var(--gutter-l);
+  padding-right: var(--gutter-r);
+  padding-block: 14px calc(var(--tabbar-h) + 96px + env(safe-area-inset-bottom, 0px));
+}
+
+/* Sidebar (desktop) */
+.sidebar {
+  display: none;
+  position: fixed; inset: 0 auto 0 0; width: var(--sidebar-w);
+  background: var(--side); border-right: 0.5px solid var(--line);
+  padding: 22px 12px 16px max(12px, env(safe-area-inset-left, 0px));
+  flex-direction: column; gap: 4px; overflow-y: auto;
+}
+.brand { display: flex; align-items: center; gap: 10px; padding: 2px 10px 18px; font-weight: 700; font-size: 17px; letter-spacing: -0.02em; }
+.brand-mark { width: 28px; height: 28px; border-radius: 8px; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; }
+.side-label { font-size: 12px; font-weight: 600; color: var(--dim); padding: 14px 10px 6px; letter-spacing: 0.02em; }
+.side-item {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  height: 36px; padding: 0 10px; border: 0; border-radius: 9px; background: none; text-align: left;
+  font-size: 14.5px; color: var(--ink);
+}
+.side-item:hover { background: var(--fill); }
+.side-item[aria-current="true"] { background: var(--card); box-shadow: var(--shadow-card); font-weight: 600; }
+.side-item .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side-item .count { font-size: 13px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.side-item .count.bad { color: var(--bad); font-weight: 600; }
+.side-item svg { color: var(--dim); flex: none; }
+.side-foot { margin-top: auto; padding: 16px 10px 0; font-size: 12px; color: var(--dim); }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c, var(--accent)); flex: none; }
+
+/* Header */
+.head { display: flex; align-items: flex-end; gap: 12px; padding: 18px 2px 14px; }
+.head-text { flex: 1; min-width: 0; }
+.eyebrow { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--dim); margin-bottom: 2px; letter-spacing: 0.01em; }
+.head h1 { font-size: 34px; line-height: 1.12; font-weight: 700; letter-spacing: -0.03em; overflow-wrap: anywhere; }
+.sub { margin-top: 4px; font-size: 15px; color: var(--dim); display: flex; flex-wrap: wrap; gap: 0 6px; }
+.sub .bad { color: var(--bad); font-weight: 600; }
+.sub .warn { color: var(--warn); font-weight: 600; }
+.icon-btn {
+  flex: none; width: 38px; height: 38px; border-radius: 50%; border: 0; background: var(--fill);
+  color: var(--accent); display: grid; place-items: center;
+}
+
+/* Course chips (mobile/tablet) */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.chip .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.chip {
+  flex: none; max-width: 100%; display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px;
+  border: 0; border-radius: 999px; background: var(--card); box-shadow: var(--shadow-card);
+  font-size: 14px; font-weight: 600; white-space: nowrap;
+  transition: transform 160ms var(--ease-out), background-color 150ms ease, color 150ms ease;
+}
+.chip:active { transform: scale(0.97); }
+.chip .n { color: var(--dim); font-weight: 500; font-variant-numeric: tabular-nums; }
+.chip .n.bad { color: var(--bad); font-weight: 700; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); box-shadow: none; }
+.chip[aria-pressed="true"] .n { color: inherit; opacity: 0.7; }
+.chip[aria-pressed="true"] .n.bad { color: var(--bad); opacity: 1; }
+
+/* Quick add */
+.qa-field {
+  display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 10px 0 14px;
+  background: var(--card); border-radius: 14px; box-shadow: var(--shadow-card);
+  transition: box-shadow 150ms ease;
+}
+.qa-field:focus-within { box-shadow: 0 0 0 2px var(--accent), 0 0 0 6px var(--accent-soft); }
+.qa-plus { color: var(--accent); display: grid; place-items: center; flex: none; }
+#qa-input { flex: 1; min-width: 0; border: 0; background: transparent; font-size: 16px; outline: none; height: 100%; }
+#qa-input::placeholder { color: var(--dim); opacity: 0.85; }
+kbd {
+  font: 600 11.5px/1 var(--font); color: var(--dim); border: 0.5px solid var(--line); background: var(--fill);
+  border-radius: 6px; padding: 4px 7px; min-width: 22px; text-align: center; display: inline-block;
+}
+.qa-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; min-height: 28px; padding: 0 2px; }
+.pill {
+  display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 999px;
+  background: var(--fill); font-size: 13px; font-weight: 600; color: var(--ink); white-space: nowrap; max-width: 100%;
+}
+.pill svg { color: var(--dim); flex: none; }
+.pill.bad, .pill.bad svg { color: var(--bad); }
+.course-pill { position: relative; padding-right: 26px; }
+.course-pill select {
+  appearance: none; -webkit-appearance: none; border: 0; background: transparent; font-weight: 600; font-size: 13px;
+  padding: 0; outline: none; max-width: 180px; text-overflow: ellipsis; cursor: pointer;
+}
+.course-pill:focus-within { box-shadow: 0 0 0 2px var(--accent); }
+.course-pill .chev { position: absolute; right: 8px; pointer-events: none; }
+.qa-hint { margin-left: auto; font-size: 12.5px; color: var(--dim); display: inline-flex; align-items: center; gap: 6px; }
+
+/* Lists */
+.sec { margin-top: 26px; }
+.sec-h {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  padding: 0 4px 8px; font-size: 13px; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; color: var(--dim);
+}
+.sec-h.bad { color: var(--bad); }
+.sec-h .n { font-variant-numeric: tabular-nums; letter-spacing: 0; text-transform: none; font-weight: 500; }
+.link-btn { border: 0; background: none; color: var(--accent); font-weight: 600; font-size: 14px; padding: 2px 4px; text-transform: none; letter-spacing: -0.01em; }
+.group { list-style: none; margin: 0; padding: 0; background: var(--card); border-radius: 14px; box-shadow: var(--shadow-card); overflow: hidden; }
+.row { position: relative; display: flex; align-items: stretch; }
+.row + .row::before { content: ""; position: absolute; top: 0; right: 0; left: 52px; border-top: 0.5px solid var(--line); }
+.row.sel { background: var(--accent-soft); }
+.row.flash { animation: flash 1100ms var(--ease-out); }
+@keyframes flash { from { background: var(--accent-soft); } to { background: transparent; } }
+.check { flex: none; display: flex; align-items: flex-start; padding: 13px 12px 0 16px; border: 0; background: none; }
+.ring {
+  width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+  border: 2px solid color-mix(in srgb, var(--c, var(--accent)) 55%, transparent);
+  transition: background-color 200ms var(--ease-out), border-color 200ms var(--ease-out), transform 160ms var(--ease-out);
+}
+.check:active .ring { transform: scale(0.86); }
+.ring svg { opacity: 0; transform: scale(0.6); color: #fff; transition: opacity 150ms ease, transform 220ms var(--ease-out); }
+.row.done .ring { background: var(--c, var(--accent)); border-color: var(--c, var(--accent)); }
+.row.done .ring svg { opacity: 1; transform: none; }
+.row-body { flex: 1; min-width: 0; text-align: left; border: 0; background: none; padding: 12px 16px 12px 0; }
+@media (hover: hover) and (pointer: fine) { .row-body:hover .title { color: var(--accent); } }
+.title { display: block; font-size: 16px; line-height: 1.32; overflow-wrap: anywhere; transition: color 150ms ease; }
+.row.done .title { color: var(--dim); text-decoration: line-through; text-decoration-color: var(--faint); }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; margin-top: 3px; font-size: 13px; color: var(--dim); }
+.meta .course { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+.meta .course .dot { width: 8px; height: 8px; }
+.meta .bad { color: var(--bad); font-weight: 600; }
+.meta .warn { color: var(--warn); font-weight: 600; }
+.meta .note { display: inline-flex; align-items: center; gap: 3px; }
+.tag-exam { font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink); border: 1px solid var(--faint); border-radius: 6px; padding: 1px 7px; line-height: 16px; }
+
+/* Empty state */
+.empty { text-align: center; padding: 48px 20px 32px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.empty-icon { width: 52px; height: 52px; border-radius: 50%; background: var(--fill); color: var(--dim); display: grid; place-items: center; margin-bottom: 8px; }
+.empty h2 { font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
+.empty p { margin: 0; max-width: 34ch; color: var(--dim); text-wrap: pretty; }
+.empty .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 42px; padding: 0 18px;
+  border: 0; border-radius: 12px; font-weight: 600; font-size: 15px; background: var(--fill); color: var(--accent);
+  transition: transform 160ms var(--ease-out);
+}
+.btn:active { transform: scale(0.97); }
+.btn.primary { background: var(--accent); color: var(--on-accent); }
+.btn.danger { color: var(--bad); }
+
+/* Courses view */
+.course-list { display: flex; flex-direction: column; gap: 10px; }
+.course-card {
+  display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 10px 14px 14px;
+  background: var(--card); border-radius: 14px; box-shadow: var(--shadow-card); border: 0; text-align: left;
+}
+.badge {
+  width: 44px; height: 44px; border-radius: 11px; flex: none; display: grid; place-items: center;
+  background: color-mix(in srgb, var(--c) 15%, transparent); color: var(--c); font-weight: 700; font-size: 12.5px; letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums; text-align: center; line-height: 1.05;
+}
+.course-main { flex: 1; min-width: 0; }
+.course-main .name { font-size: 16.5px; font-weight: 600; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.course-main .info { font-size: 13px; color: var(--dim); display: block; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar { height: 4px; border-radius: 4px; background: var(--fill); margin-top: 9px; overflow: hidden; }
+.bar > span { display: block; height: 100%; background: var(--c); border-radius: inherit; }
+.course-card .edit { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: var(--dim); }
+.course-card .edit:hover { background: var(--fill); }
+
+/* Settings */
+.set-group { background: var(--card); border-radius: 14px; box-shadow: var(--shadow-card); overflow: hidden; }
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; min-height: 48px; }
+.set-row + .set-row { border-top: 0.5px solid var(--line); }
+.set-row .label { min-width: 0; }
+.set-row .label small { display: block; color: var(--dim); font-size: 13px; }
+.seg { display: inline-flex; background: var(--fill); border-radius: 10px; padding: 2px; gap: 2px; flex-wrap: wrap; }
+.seg button { border: 0; background: none; height: 30px; padding: 0 12px; border-radius: 8px; font-size: 13.5px; font-weight: 600; color: var(--dim); }
+.seg button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: var(--shadow-card); }
+.keys { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; align-items: center; padding: 14px 16px; }
+.keys dt { display: flex; gap: 4px; flex-wrap: wrap; }
+.keys dd { margin: 0; color: var(--dim); }
+
+/* Tab bar */
+.tabbar {
+  position: fixed; inset: auto 0 0 0; z-index: 20;
+  background: var(--bar); backdrop-filter: blur(20px) saturate(1.5); -webkit-backdrop-filter: blur(20px) saturate(1.5);
+  border-top: 0.5px solid var(--line);
+  padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+.tabbar ul { list-style: none; margin: 0 auto; padding: 0; display: flex; max-width: 520px; height: var(--tabbar-h); }
+.tabbar li { flex: 1; }
+.tabbar button {
+  width: 100%; height: 100%; border: 0; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 3px; font-size: 11px; font-weight: 500; color: var(--dim); letter-spacing: 0;
+}
+.tabbar button[aria-current="true"] { color: var(--accent); }
+.tabbar button svg { transition: transform 150ms var(--ease-out); }
+.tabbar button:active svg { transform: scale(0.88); }
+
+/* Toast */
+.toast {
+  position: fixed; z-index: 40; left: 50%;
+  bottom: calc(var(--tabbar-h) + 14px + env(safe-area-inset-bottom, 0px));
+  max-width: min(440px, calc(100% - 32px)); width: max-content;
+  display: flex; align-items: center; gap: 14px; padding: 10px 10px 10px 16px; min-height: 46px;
+  background: var(--toast-bg); color: var(--toast-ink); border-radius: 13px; box-shadow: var(--shadow-lift);
+  font-size: 14.5px; transform: translate(-50%, calc(100% + 40px)); opacity: 0;
+  transition: transform 400ms ease, opacity 400ms ease; pointer-events: none;
+}
+.toast.show { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+.toast .msg { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toast button { flex: none; border: 0; background: none; color: var(--toast-accent); font-weight: 700; padding: 6px 8px; border-radius: 8px; }
+
+/* Sheet */
+dialog.sheet {
+  border: 0; padding: 0; margin: 0; max-width: none; width: 100%; max-height: 92dvh;
+  inset: auto 0 0 0; background: var(--sheet); color: var(--ink);
+  border-radius: 16px 16px 0 0; box-shadow: var(--shadow-lift); overflow: auto; overscroll-behavior: contain;
+  transform: translateY(100%); transition: transform 340ms var(--ease-drawer);
+}
+dialog.sheet.shown { transform: none; }
+dialog.sheet::backdrop { background: var(--scrim); opacity: 0; transition: opacity 340ms ease; }
+dialog.sheet.shown::backdrop { opacity: 1; }
+dialog.sheet.closing { transition-duration: 220ms; transition-timing-function: var(--ease-out); }
+dialog.sheet.instant, dialog.sheet.instant::backdrop { transition: none; }
+.sheet-bar {
+  position: sticky; top: 0; z-index: 1; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  padding: 10px 8px; background: var(--sheet); border-bottom: 0.5px solid var(--line);
+}
+.sheet-bar h2 { font-size: 16px; font-weight: 600; text-align: center; }
+.sheet-bar .left { justify-self: start; } .sheet-bar .right { justify-self: end; }
+.sheet-bar button { border: 0; background: none; color: var(--accent); font-size: 16px; padding: 8px 10px; border-radius: 8px; }
+.sheet-bar .right button { font-weight: 700; }
+.grabber { width: 36px; height: 5px; border-radius: 3px; background: var(--faint); margin: 6px auto 0; }
+.sheet-body { padding: 16px 16px calc(24px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 18px; }
+.fg { background: var(--card); border-radius: 12px; box-shadow: var(--shadow-card); overflow: hidden; }
+.fg-row { display: flex; align-items: center; gap: 12px; padding: 0 16px; min-height: 48px; }
+.fg-row + .fg-row { border-top: 0.5px solid var(--line); }
+.fg-row label { flex: none; width: 74px; color: var(--dim); font-size: 15px; }
+.fg-row input, .fg-row select, .fg-row textarea {
+  flex: 1; min-width: 0; border: 0; background: transparent; font-size: 16px; outline: none; padding: 12px 0;
+}
+.fg-row textarea { resize: vertical; min-height: 84px; line-height: 1.4; }
+.fg-row.stack { align-items: flex-start; }
+.fg-row.stack label { padding-top: 13px; }
+.fg-row:focus-within label { color: var(--accent); }
+.big-title { font-size: 18px !important; font-weight: 600; }
+.kinds { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 0; }
+.kinds button {
+  border: 0; height: 32px; padding: 0 12px; border-radius: 999px; background: var(--fill); font-size: 14px; font-weight: 600; color: var(--dim);
+  transition: transform 160ms var(--ease-out);
+}
+.kinds button:active { transform: scale(0.96); }
+.kinds button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.swatches { display: flex; flex-wrap: wrap; gap: 10px; padding: 12px 0; }
+.swatch { width: 30px; height: 30px; border-radius: 50%; border: 0; background: var(--c); box-shadow: 0 0 0 2px var(--card), 0 0 0 2px transparent; transition: box-shadow 150ms ease, transform 160ms var(--ease-out); }
+.swatch:active { transform: scale(0.92); }
+.swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--c); }
+.sheet-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
+.hint-line { font-size: 13px; color: var(--dim); padding: 0 4px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+
+@media (min-width: 1024px) {
+  .sidebar { display: flex; }
+  .main-wrap { padding-left: var(--sidebar-w); }
+  .main { max-width: 760px; padding-block: 26px 72px; padding-left: 40px; padding-right: 40px; }
+  .chips, .tabbar { display: none; }
+  .head h1 { font-size: 30px; }
+  .toast { left: calc(50% + var(--sidebar-w) / 2); bottom: 24px; }
+  dialog.sheet {
+    inset: 0; margin: auto; width: min(540px, calc(100% - 48px)); height: fit-content; max-height: 86dvh;
+    border-radius: 16px; transform: scale(0.97); opacity: 0;
+    transition: transform 200ms var(--ease-out), opacity 200ms var(--ease-out);
+  }
+  dialog.sheet.shown { transform: none; opacity: 1; }
+  dialog.sheet.closing { transition-duration: 150ms; }
+  .grabber { display: none; }
+}
+@media (hover: none) { .qa-field kbd, .qa-hint kbd { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  dialog.sheet, dialog.sheet.shown { transform: none; transition: opacity 200ms ease; }
+  .toast { transition: opacity 200ms ease; }
+  .row.flash { animation: none; }
+  .press:active, .chip:active, .btn:active { transform: none; }
+}
+</style>
+
+<aside class="sidebar" id="sidebar" aria-label="Courses"></aside>
+
+<div class="main-wrap">
+  <main class="main">
+    <section id="view-tasks">
+      <header class="head" id="tasks-head"></header>
+      <nav class="chips" id="chips" aria-label="Filter by course"></nav>
+      <form class="qa" id="qa" autocomplete="off">
+        <div class="qa-field">
+          <span class="qa-plus" aria-hidden="true" data-icon="plus"></span>
+          <label for="qa-input" hidden>New task</label>
+          <input id="qa-input" name="qa" placeholder="Add a task — try “Problem set 7 fri”" enterkeyhint="done">
+          <kbd title="Press N to jump here">N</kbd>
+        </div>
+        <div class="qa-meta" id="qa-meta">
+          <span class="pill course-pill" id="qa-course-pill">
+            <span class="dot" id="qa-dot"></span>
+            <label for="qa-course" hidden>Course</label>
+            <select id="qa-course"></select>
+            <span class="chev" data-icon="chevron"></span>
+          </span>
+          <span class="pill" id="qa-due" hidden></span>
+          <span class="pill" id="qa-kind" hidden></span>
+          <span class="qa-hint" id="qa-hint"></span>
+        </div>
+      </form>
+      <div id="list"></div>
+    </section>
+    <section id="view-courses" hidden></section>
+    <section id="view-settings" hidden></section>
+  </main>
+</div>
+
+<nav class="tabbar" aria-label="Main">
+  <ul>
+    <li><button type="button" data-act="view" data-view="tasks"><span data-icon="list" data-size="24"></span>Tasks</button></li>
+    <li><button type="button" data-act="view" data-view="courses"><span data-icon="book" data-size="24"></span>Courses</button></li>
+    <li><button type="button" data-act="view" data-view="settings"><span data-icon="sliders" data-size="24"></span>Settings</button></li>
+  </ul>
+</nav>
+
+<div class="toast" id="toast" role="status" aria-live="polite"><span class="msg"></span><button type="button" hidden></button></div>
+<dialog class="sheet" id="sheet"></dialog>
+
+<script>
+(() => {
+  const P = {
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    plus: '<path d="M5 12h14M12 5v14"/>',
+    calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+    list: '<path d="m3 17 2 2 4-4M3 7l2 2 4-4M13 6h8M13 12h8M13 18h8"/>',
+    book: '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>',
+    sliders: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
+    chevron: '<path d="m6 9 6 6 6-6"/>',
+    pencil: '<path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
+    layers: '<path d="m12 2 10 5-10 5L2 7Z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/>',
+    done: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+    note: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
+    keyboard: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/>',
+    tag: '<path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4Z"/><circle cx="7.5" cy="7.5" r=".5"/>',
+  };
+  const ico = (name, size = 18, sw = 2) =>
+    `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name]}</svg>`;
+  const hydrateIcons = (root = document) =>
+    root.querySelectorAll("[data-icon]").forEach((el) => {
+      if (!el.firstChild) el.innerHTML = ico(el.dataset.icon, Number(el.dataset.size || (el.dataset.icon === "chevron" ? 14 : 20)), 2);
+    });
+
+  const COLORS = [
+    ["Indigo", "#3f6fd8"], ["Teal", "#1f8a9e"], ["Persimmon", "#d9722b"], ["Plum", "#8e3b8f"],
+    ["Moss", "#3c8d5e"], ["Azalea", "#c4476a"], ["Mustard", "#b8890f"], ["Chestnut", "#8c6239"],
+  ];
+  const KINDS = { ASSIGNMENT: "Assignment", EXAM: "Exam", READING: "Reading", OTHER: "Other" };
+  const STORE = "termly-prototype-v1";
+  const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const DOW_LONG = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+  const pad = (n) => String(n).padStart(2, "0");
+  const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const parts = (s) => s.split("-").map(Number);
+  const toDate = (s) => { const [y, m, d] = parts(s); return new Date(y, m - 1, d); };
+  const today = () => iso(new Date());
+  const addDays = (s, n) => { const d = toDate(s); d.setDate(d.getDate() + n); return iso(d); };
+  const diffDays = (a, b) => { const [y1, m1, d1] = parts(a), [y2, m2, d2] = parts(b); return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 864e5); };
+  const fmtDay = (s) => { const d = toDate(s); return `${DOW[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}`; };
+  const uid = () => Math.random().toString(36).slice(2, 10);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+
+  function dueInfo(task, t = today()) {
+    if (!task.due) return null;
+    const n = diffDays(t, task.due);
+    const time = task.time ? ` · ${task.time}` : "";
+    if (task.done) return { text: fmtDay(task.due) + time, tone: "" };
+    if (n < 0) return { text: `${n === -1 ? "Yesterday" : fmtDay(task.due)}${time}`, tone: "bad", prefix: "Overdue · " };
+    if (n === 0) return { text: `Today${time}`, tone: "warn" };
+    if (n === 1) return { text: `Tomorrow${time}`, tone: "warn" };
+    if (n < 7) return { text: `${DOW_LONG[toDate(task.due).getDay()]}${time}`, tone: "" };
+    return { text: fmtDay(task.due) + time, tone: "" };
+  }
+
+  function seedState() {
+    const t = today();
+    const d = (n) => addDays(t, n);
+    const courses = [
+      { id: "c1", name: "Algorithms", code: "CS 2041", color: "#3f6fd8", archived: false },
+      { id: "c2", name: "Linear Algebra", code: "MATH 1102", color: "#1f8a9e", archived: false },
+      { id: "c3", name: "Intro to Psychology", code: "PSY 1001", color: "#d9722b", archived: false },
+      { id: "c4", name: "Databases", code: "CS 2310", color: "#8e3b8f", archived: false },
+    ];
+    const T = (title, courseId, due, time, kind, extra = {}) => ({ id: uid(), title, courseId, due, time, kind, notes: "", done: false, doneAt: null, createdAt: Date.now(), ...extra });
+    const tasks = [
+      T("Homework 8: eigenvalues & diagonalization", "c2", d(-1), "23:59", "ASSIGNMENT"),
+      T("Read CLRS ch. 24 — shortest paths", "c1", d(0), null, "READING"),
+      T("SQL lab 5: joins and subqueries", "c4", d(0), "23:59", "ASSIGNMENT", { notes: "Submit the .sql file and the screenshot of the query plan." }),
+      T("Read Myers ch. 7 (Memory)", "c3", d(1), null, "READING"),
+      T("Problem set 6 — dynamic programming", "c1", d(2), "23:59", "ASSIGNMENT", { notes: "Questions 1–5. Q4 is the knapsack variant from Tuesday's lecture." }),
+      T("Quiz 4", "c2", d(3), "10:15", "EXAM"),
+      T("Project milestone 2 — ER diagram", "c4", d(4), "18:00", "ASSIGNMENT"),
+      T("Response paper: memory & sleep", "c3", d(6), null, "ASSIGNMENT"),
+      T("Midterm — graphs & greedy", "c1", d(9), "09:00", "EXAM", { notes: "Room 204. One A4 cheat sheet allowed." }),
+      T("Final exam", "c4", d(38), "09:00", "EXAM"),
+      T("Review lecture notes 9–10", "c2", null, null, "READING"),
+      T("Sign up for research participation hours", "c3", null, null, "OTHER"),
+      T("Problem set 5 — divide & conquer", "c1", d(-5), "23:59", "ASSIGNMENT", { done: true, doneAt: Date.now() - 4e8 }),
+      T("Homework 7: determinants", "c2", d(-8), "23:59", "ASSIGNMENT", { done: true, doneAt: Date.now() - 7e8 }),
+      T("Read Myers ch. 6 (Learning)", "c3", d(-6), null, "READING", { done: true, doneAt: Date.now() - 5e8 }),
+      T("SQL lab 4: aggregation", "c4", d(-7), "23:59", "ASSIGNMENT", { done: true, doneAt: Date.now() - 6e8 }),
+    ];
+    return { courses, tasks, filter: "all", view: "tasks", showDone: false, theme: "auto", lastCourse: "c1" };
+  }
+
+  function load() {
+    try { const raw = localStorage.getItem(STORE); return raw ? JSON.parse(raw) : null; } catch { return null; }
+  }
+  function save() {
+    try { localStorage.setItem(STORE, JSON.stringify(S)); } catch {}
+  }
+
+  let S = load() || seedState();
+  let sel = null;
+  let flashId = null;
+  let qaManualCourse = null;
+  let renderTimer = null;
+  const hostTheme = document.documentElement.getAttribute("data-theme");
+
+  const $ = (id) => document.getElementById(id);
+  const activeCourses = () => S.courses.filter((c) => !c.archived);
+  const course = (id) => S.courses.find((c) => c.id === id);
+  const inScope = (task) => {
+    const c = course(task.courseId);
+    if (!c || c.archived) return S.filter !== "all" && S.filter === task.courseId;
+    return S.filter === "all" || task.courseId === S.filter;
+  };
+  const openCount = (cid) => S.tasks.filter((x) => !x.done && x.courseId === cid).length;
+  const overdueCount = (cid) => { const t = today(); return S.tasks.filter((x) => !x.done && x.due && x.due < t && (!cid || x.courseId === cid) && !course(x.courseId)?.archived).length; };
+  const byDue = (a, b) => (a.due || "9999").localeCompare(b.due || "9999") || (a.time || "99").localeCompare(b.time || "99") || a.createdAt - b.createdAt;
+
+  function applyTheme() {
+    const root = document.documentElement;
+    if (S.theme === "auto") { if (hostTheme) root.setAttribute("data-theme", hostTheme); else root.removeAttribute("data-theme"); }
+    else root.setAttribute("data-theme", S.theme);
+  }
+
+  function render() {
+    clearTimeout(renderTimer);
+    if (S.filter !== "all" && !activeCourses().some((c) => c.id === S.filter)) S.filter = "all";
+    applyTheme();
+    renderSidebar();
+    document.querySelectorAll(".tabbar [data-view]").forEach((b) => b.setAttribute("aria-current", String(b.dataset.view === S.view)));
+    $("view-tasks").hidden = S.view !== "tasks";
+    $("view-courses").hidden = S.view !== "courses";
+    $("view-settings").hidden = S.view !== "settings";
+    if (S.view === "tasks") renderTasks();
+    if (S.view === "courses") renderCourses();
+    if (S.view === "settings") renderSettings();
+    hydrateIcons();
+  }
+
+  function renderSidebar() {
+    const all = S.tasks.filter((x) => !x.done && !course(x.courseId)?.archived).length;
+    const od = overdueCount();
+    const tasksActive = S.view === "tasks";
+    $("sidebar").innerHTML = `
+      <div class="brand"><span class="brand-mark">${ico("check", 17, 3)}</span>Termly</div>
+      <button type="button" class="side-item" data-act="filter" data-id="all" aria-current="${tasksActive && S.filter === "all"}" title="All courses (0)">
+        ${ico("layers", 17)}<span class="name">All courses</span><span class="count ${od ? "bad" : ""}">${all || ""}</span>
+      </button>
+      <div class="side-label">This semester</div>
+      ${activeCourses().map((c, i) => {
+        const n = openCount(c.id), o = overdueCount(c.id);
+        return `<button type="button" class="side-item" data-act="filter" data-id="${c.id}" aria-current="${tasksActive && S.filter === c.id}" title="${esc(c.name)}${i < 9 ? ` (${i + 1})` : ""}">
+          <span class="dot" style="--c:${c.color}"></span><span class="name">${esc(c.name)}</span><span class="count ${o ? "bad" : ""}">${n || ""}</span>
+        </button>`;
+      }).join("")}
+      <button type="button" class="side-item" data-act="add-course">${ico("plus", 17)}<span class="name" style="color:var(--dim)">Add course</span></button>
+      <div class="side-label">Manage</div>
+      <button type="button" class="side-item" data-act="view" data-view="courses" aria-current="${S.view === "courses"}">${ico("book", 17)}<span class="name">Courses</span></button>
+      <button type="button" class="side-item" data-act="view" data-view="settings" aria-current="${S.view === "settings"}">${ico("sliders", 17)}<span class="name">Settings</span></button>
+      <div class="side-foot">Prototype · saved in this browser · press <kbd>?</kbd> for shortcuts</div>`;
+  }
+
+  function summaryHtml(tasks) {
+    const t = today();
+    const open = tasks.filter((x) => !x.done);
+    if (open.length === 0) return tasks.length ? `<span>All caught up · ${tasks.length} done</span>` : `<span>No tasks yet</span>`;
+    const od = open.filter((x) => x.due && x.due < t).length;
+    const td = open.filter((x) => x.due === t).length;
+    const wk = open.filter((x) => x.due && diffDays(t, x.due) >= 1 && diffDays(t, x.due) <= 7).length;
+    const bits = [];
+    if (od) bits.push(`<span class="bad">${od} overdue</span>`);
+    if (td) bits.push(`<span class="warn">${td} due today</span>`);
+    if (wk) bits.push(`<span>${wk} this week</span>`);
+    bits.push(`<span>${plural(open.length, "open task")}</span>`);
+    return bits.join('<span aria-hidden="true">·</span>');
+  }
+
+  function renderTasks() {
+    const c = S.filter === "all" ? null : course(S.filter);
+    const tasks = S.tasks.filter(inScope);
+    const hasCourses = activeCourses().length > 0;
+
+    $("tasks-head").innerHTML = `
+      <div class="head-text">
+        ${c ? `<div class="eyebrow"><span class="dot" style="--c:${c.color}"></span>${esc(c.code || "Course")}</div>` : `<div class="eyebrow">${esc(fmtDay(today()))}</div>`}
+        <h1>${c ? esc(c.name) : "All courses"}</h1>
+        ${hasCourses ? `<div class="sub">${summaryHtml(tasks)}</div>` : ""}
+      </div>
+      ${hasCourses ? `<button type="button" class="icon-btn press" data-act="new-task" aria-label="New task with details">${ico("plus", 22, 2.4)}</button>` : ""}`;
+
+    $("chips").hidden = !hasCourses;
+    $("chips").innerHTML = hasCourses ? [
+      `<button type="button" class="chip" data-act="filter" data-id="all" aria-pressed="${S.filter === "all"}">All <span class="n ${overdueCount() ? "bad" : ""}">${S.tasks.filter((x) => !x.done && !course(x.courseId)?.archived).length}</span></button>`,
+      ...activeCourses().map((co) => `<button type="button" class="chip" data-act="filter" data-id="${co.id}" aria-pressed="${S.filter === co.id}"><span class="dot" style="--c:${co.color}"></span><span class="nm">${esc(co.name)}</span><span class="n ${overdueCount(co.id) ? "bad" : ""}">${openCount(co.id)}</span></button>`),
+    ].join("") : "";
+
+    $("qa").hidden = !hasCourses;
+    updateQA();
+
+    if (!hasCourses) {
+      $("list").innerHTML = emptyHtml("book", "Add your first course", "Tasks are grouped by course. Add the courses you're taking this semester, then start adding what's due.",
+        `<button type="button" class="btn primary" data-act="add-course">${ico("plus", 18, 2.4)}Add course</button><button type="button" class="btn" data-act="load-sample">Load a sample semester</button>`);
+      return;
+    }
+
+    const t = today();
+    const open = tasks.filter((x) => !x.done).sort(byDue);
+    const done = tasks.filter((x) => x.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
+    const groups = [
+      { key: "overdue", title: "Overdue", tone: "bad", items: open.filter((x) => x.due && x.due < t) },
+      { key: "today", title: "Today", items: open.filter((x) => x.due === t) },
+      { key: "week", title: "Next 7 days", items: open.filter((x) => x.due && diffDays(t, x.due) >= 1 && diffDays(t, x.due) <= 7) },
+      { key: "later", title: "Later", items: open.filter((x) => x.due && diffDays(t, x.due) > 7) },
+      { key: "nodate", title: "No date", items: open.filter((x) => !x.due) },
+    ].filter((g) => g.items.length);
+
+    let html = "";
+    if (tasks.length === 0) {
+      html = emptyHtml("note", c ? `Nothing for ${esc(c.name)} yet` : "No tasks yet",
+        `Type a task above and press Enter. Add a day like <b>fri</b>, <b>tmrw</b> or <b>12/9</b> and it gets a due date.`, "");
+    } else if (open.length === 0) {
+      html = emptyHtml("done", "All caught up", c ? `Everything for ${esc(c.name)} is done.` : "Nothing open across your courses.", "");
+    }
+    for (const g of groups) {
+      html += `<section class="sec"><div class="sec-h ${g.tone || ""}"><span>${g.title}</span><span class="n">${g.items.length}</span></div>
+        <ul class="group">${g.items.map((x) => rowHtml(x, !c)).join("")}</ul></section>`;
+    }
+    if (done.length) {
+      html += `<section class="sec"><div class="sec-h"><span>Done</span><button type="button" class="link-btn" data-act="toggle-done-list">${S.showDone ? "Hide" : `Show ${done.length}`}</button></div>
+        ${S.showDone ? `<ul class="group">${done.map((x) => rowHtml(x, !c)).join("")}</ul>` : ""}</section>`;
+    }
+    $("list").innerHTML = html;
+    flashId = null;
+    if (sel && !document.querySelector(`.row[data-id="${sel}"]`)) sel = null;
+    paintSel();
+  }
+
+  function rowHtml(x, showCourse) {
+    const c = course(x.courseId);
+    const due = dueInfo(x);
+    const bits = [];
+    if (showCourse && c) bits.push(`<span class="course"><span class="dot" style="--c:${c.color}"></span>${esc(c.code || c.name)}</span>`);
+    if (due) bits.push(`<span class="tnum ${due.tone}">${due.prefix || ""}${esc(due.text)}</span>`);
+    if (x.kind === "EXAM") bits.push(`<span class="tag-exam">Exam</span>`);
+    if (x.notes) bits.push(`<span class="note" title="Has notes">${ico("note", 13)}</span>`);
+    return `<li class="row ${x.done ? "done" : ""} ${flashId === x.id ? "flash" : ""}" data-id="${x.id}" style="--c:${c ? c.color : "var(--accent)"}">
+      <button type="button" class="check" data-act="toggle" data-id="${x.id}" aria-pressed="${x.done}" aria-label="${x.done ? "Reopen" : "Complete"} “${esc(x.title)}”"><span class="ring">${ico("check", 14, 3.2)}</span></button>
+      <button type="button" class="row-body" data-act="edit" data-id="${x.id}">
+        <span class="title">${esc(x.title)}</span>
+        ${bits.length ? `<span class="meta">${bits.join("")}</span>` : ""}
+      </button>
+    </li>`;
+  }
+
+  function emptyHtml(icon, title, hint, actions) {
+    return `<div class="empty"><div class="empty-icon">${ico(icon, 24)}</div><h2>${title}</h2><p>${hint}</p>${actions ? `<div class="actions">${actions}</div>` : ""}</div>`;
+  }
+
+  function paintSel() {
+    document.querySelectorAll("#list .row").forEach((r) => r.classList.toggle("sel", r.dataset.id === sel));
+  }
+
+  function parseQuick(raw) {
+    const t = today();
+    const words = raw.trim().split(/\s+/).filter(Boolean);
+    let due = null, time = null, courseId = null;
+    const keep = [];
+    const wd = { sun: 0, sunday: 0, mon: 1, monday: 1, tue: 2, tues: 2, tuesday: 2, wed: 3, wednesday: 3, thu: 4, thur: 4, thurs: 4, thursday: 4, fri: 5, friday: 5, sat: 6, saturday: 6 };
+    for (const w of words) {
+      const lw = w.toLowerCase().replace(/[,]$/, "");
+      if (lw === "today" || lw === "tod" || lw === "tonight") due = t;
+      else if (["tomorrow", "tmrw", "tmr", "tom"].includes(lw)) due = addDays(t, 1);
+      else if (lw === "nextweek") due = addDays(t, 7);
+      else if (lw in wd) { let n = (wd[lw] - toDate(t).getDay() + 7) % 7; if (n === 0) n = 7; due = addDays(t, n); }
+      else if (/^\d{1,2}[\/.]\d{1,2}$/.test(lw)) {
+        const [a, b] = lw.split(/[\/.]/).map(Number);
+        if (a >= 1 && a <= 31 && b >= 1 && b <= 12) {
+          let y = toDate(t).getFullYear();
+          let cand = `${y}-${pad(b)}-${pad(a)}`;
+          if (diffDays(t, cand) < -30) cand = `${y + 1}-${pad(b)}-${pad(a)}`;
+          if (toDate(cand).getDate() === a) due = cand; else keep.push(w);
+        } else keep.push(w);
+      }
+      else if (/^([01]?\d|2[0-3]):[0-5]\d$/.test(lw)) time = lw.padStart(5, "0");
+      else if (/^#\S+/.test(lw)) {
+        const q = lw.slice(1).replace(/[\s-]/g, "");
+        const m = activeCourses().find((c) => (c.code || "").toLowerCase().replace(/[\s-]/g, "") === q)
+          || activeCourses().find((c) => c.name.toLowerCase().replace(/\s/g, "").startsWith(q))
+          || activeCourses().find((c) => (c.code || "").toLowerCase().replace(/[\s-]/g, "").startsWith(q));
+        if (m) courseId = m.id; else keep.push(w);
+      }
+      else keep.push(w);
+    }
+    while (keep.length > 1 && /^(due|by|on|at)$/i.test(keep[keep.length - 1])) keep.pop();
+    const title = keep.join(" ");
+    let kind = "OTHER";
+    if (/\b(exam|midterm|final|quiz|test)\b/i.test(title)) kind = "EXAM";
+    else if (/\b(hw|homework|assignment|problem set|pset|ps\d+|lab|report|paper|project|essay|milestone|exercise)\b/i.test(title)) kind = "ASSIGNMENT";
+    else if (/\b(read|reading|chapter|ch\.)\b/i.test(title)) kind = "READING";
+    return { title, due, time, courseId, kind };
+  }
+
+  function defaultCourseId() {
+    const ids = activeCourses().map((c) => c.id);
+    if (S.filter !== "all" && ids.includes(S.filter)) return S.filter;
+    if (qaManualCourse && ids.includes(qaManualCourse)) return qaManualCourse;
+    if (S.lastCourse && ids.includes(S.lastCourse)) return S.lastCourse;
+    return ids[0];
+  }
+
+  function updateQA() {
+    const input = $("qa-input");
+    const p = parseQuick(input.value);
+    const cid = p.courseId || (qaManualCourse && S.filter === "all" ? qaManualCourse : defaultCourseId());
+    const sel2 = $("qa-course");
+    const opts = activeCourses().map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("");
+    if (sel2.dataset.opts !== opts) { sel2.innerHTML = opts; sel2.dataset.opts = opts; }
+    sel2.value = cid || "";
+    const c = course(cid);
+    $("qa-dot").style.setProperty("--c", c ? c.color : "var(--accent)");
+    const due = p.due ? dueInfo({ due: p.due, time: p.time }) : null;
+    const dueEl = $("qa-due");
+    dueEl.hidden = !due;
+    if (due) { dueEl.className = `pill tnum ${due.tone === "bad" ? "bad" : ""}`; dueEl.innerHTML = `${ico("calendar", 14)}${esc((due.prefix || "") + due.text)}`; }
+    const kindEl = $("qa-kind");
+    kindEl.hidden = !input.value.trim() || p.kind === "OTHER";
+    kindEl.innerHTML = `${ico("tag", 14)}${KINDS[p.kind]}`;
+    $("qa-hint").innerHTML = input.value.trim()
+      ? `<kbd>↵</kbd> to add`
+      : `<span>Dates: <b>fri</b>, <b>tmrw</b>, <b>12/9</b> · course: <b>#cs2041</b></span>`;
+  }
+
+  function submitQuick() {
+    const input = $("qa-input");
+    const p = parseQuick(input.value);
+    if (!p.title) return;
+    const cid = p.courseId || $("qa-course").value || defaultCourseId();
+    if (!cid) return;
+    const task = { id: uid(), title: p.title, courseId: cid, due: p.due, time: p.time, kind: p.kind, notes: "", done: false, doneAt: null, createdAt: Date.now() };
+    S.tasks.push(task);
+    S.lastCourse = cid;
+    flashId = task.id;
+    save();
+    input.value = "";
+    render();
+    const c = course(cid);
+    const due = dueInfo(task);
+    const hidden = S.filter !== "all" && S.filter !== cid;
+    toast(`Added to ${c.name}${due ? ` · ${due.text}` : ""}`, hidden ? { label: "Show", run: () => { S.filter = cid; save(); render(); } } : null);
+  }
+
+  function toggleTask(id, viaKeyboard) {
+    const x = S.tasks.find((t) => t.id === id);
+    if (!x) return;
+    if (viaKeyboard && sel === id) {
+      const rows = [...document.querySelectorAll("#list .row")];
+      const i = rows.findIndex((r) => r.dataset.id === id);
+      const next = rows[i + 1] || rows[i - 1];
+      if (!x.done && !S.showDone) sel = next ? next.dataset.id : null;
+    }
+    x.done = !x.done;
+    x.doneAt = x.done ? Date.now() : null;
+    save();
+    if (viaKeyboard) render();
+    else {
+      const row = document.querySelector(`.row[data-id="${id}"]`);
+      if (row) { row.classList.toggle("done", x.done); row.querySelector(".check").setAttribute("aria-pressed", String(x.done)); }
+      clearTimeout(renderTimer);
+      renderTimer = setTimeout(render, 450);
+    }
+    toast(`${x.done ? "Completed" : "Reopened"} “${x.title}”`, { label: "Undo", run: () => toggleTask(id, true) });
+  }
+
+  let toastTimer = null;
+  function toast(message, action) {
+    const el = $("toast");
+    el.querySelector(".msg").textContent = message;
+    const btn = el.querySelector("button");
+    btn.hidden = !action;
+    btn.textContent = action ? action.label : "";
+    btn.onclick = action ? () => { hideToast(); action.run(); } : null;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, action ? 5000 : 2600);
+  }
+  function hideToast() { $("toast").classList.remove("show"); }
+  $("toast").addEventListener("pointerenter", () => clearTimeout(toastTimer));
+  $("toast").addEventListener("pointerleave", () => { toastTimer = setTimeout(hideToast, 2000); });
+
+  const dlg = $("sheet");
+  let onSheetSubmit = null;
+  function openSheet(html, submit, { instant = false } = {}) {
+    dlg.innerHTML = html;
+    hydrateIcons(dlg);
+    onSheetSubmit = submit;
+    dlg.classList.toggle("instant", instant);
+    dlg.classList.remove("closing", "shown");
+    dlg.showModal();
+    if (instant) dlg.classList.add("shown");
+    else requestAnimationFrame(() => requestAnimationFrame(() => dlg.classList.add("shown")));
+    const first = dlg.querySelector("[autofocus]");
+    if (first && matchMedia("(hover: hover)").matches) { first.focus(); if (first.select) first.select(); }
+  }
+  function closeSheet() {
+    if (!dlg.open) return;
+    dlg.classList.add("closing");
+    dlg.classList.remove("shown");
+    const wait = dlg.classList.contains("instant") || matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 230;
+    setTimeout(() => { dlg.close(); dlg.classList.remove("closing", "instant"); dlg.innerHTML = ""; }, wait);
+  }
+  dlg.addEventListener("cancel", (e) => { e.preventDefault(); closeSheet(); });
+  dlg.addEventListener("click", (e) => { if (e.target === dlg) closeSheet(); });
+  dlg.addEventListener("submit", (e) => { e.preventDefault(); if (onSheetSubmit) onSheetSubmit(new FormData(e.target)); });
+
+  const sheetBar = (title, saveLabel = "Save") => `
+    <div class="grabber" aria-hidden="true"></div>
+    <div class="sheet-bar"><span class="left"><button type="button" data-act="close-sheet">Cancel</button></span><h2>${title}</h2><span class="right"><button type="submit">${saveLabel}</button></span></div>`;
+
+  function openTask(id, opts = {}) {
+    const x = id ? S.tasks.find((t) => t.id === id) : null;
+    const cid = x ? x.courseId : defaultCourseId();
+    const kind = x ? x.kind : "ASSIGNMENT";
+    const coursesForSelect = S.courses.filter((c) => !c.archived || c.id === cid);
+    openSheet(`<form id="task-form" novalidate>
+      ${sheetBar(x ? "Edit task" : "New task", x ? "Save" : "Add")}
+      <div class="sheet-body">
+        <div class="fg">
+          <div class="fg-row"><label for="f-title" hidden>Title</label><input id="f-title" name="title" class="big-title" placeholder="What needs doing?" value="${esc(x?.title)}" autofocus maxlength="200"></div>
+        </div>
+        <div class="fg">
+          <div class="fg-row"><label for="f-course">Course</label><select id="f-course" name="courseId">${coursesForSelect.map((c) => `<option value="${c.id}" ${c.id === cid ? "selected" : ""}>${esc(c.name)}${c.code ? ` · ${esc(c.code)}` : ""}</option>`).join("")}</select></div>
+          <div class="fg-row"><label for="f-due">Due</label><input id="f-due" name="due" type="date" value="${esc(x?.due || "")}"></div>
+          <div class="fg-row"><label for="f-time">Time</label><input id="f-time" name="time" type="time" value="${esc(x?.time || "")}"></div>
+          <div class="fg-row"><span style="flex:none;width:74px;color:var(--dim)">Type</span><div class="kinds" role="group" aria-label="Type">
+            ${Object.entries(KINDS).map(([k, v]) => `<button type="button" data-act="pick-kind" data-kind="${k}" aria-pressed="${k === kind}">${v}</button>`).join("")}
+          </div><input type="hidden" name="kind" value="${kind}"></div>
+        </div>
+        <div class="fg"><div class="fg-row stack"><label for="f-notes">Notes</label><textarea id="f-notes" name="notes" placeholder="Room, pages, submission link…">${esc(x?.notes)}</textarea></div></div>
+        <p class="hint-line" id="f-error" style="color:var(--bad)" hidden></p>
+        <div class="sheet-actions">
+          ${x ? `<button type="button" class="btn danger" data-act="delete-task" data-id="${x.id}">Delete task</button>` : "<span></span>"}
+          <span class="hint-line"><kbd>⌘</kbd><kbd>↵</kbd> save · <kbd>esc</kbd> close</span>
+        </div>
+      </div></form>`, (fd) => {
+      const title = String(fd.get("title") || "").trim();
+      if (!title) { const e = $("f-error"); e.hidden = false; e.textContent = "Give the task a title."; $("f-title").focus(); return; }
+      const data = { title, courseId: String(fd.get("courseId")), due: String(fd.get("due") || "") || null, time: String(fd.get("time") || "") || null, kind: String(fd.get("kind")), notes: String(fd.get("notes") || "").trim() };
+      if (x) Object.assign(x, data);
+      else { const t = { id: uid(), done: false, doneAt: null, createdAt: Date.now(), ...data }; S.tasks.push(t); flashId = t.id; S.lastCourse = data.courseId; }
+      save(); closeSheet(); render();
+      toast(x ? "Saved" : `Added to ${course(data.courseId).name}`);
+    }, opts);
+  }
+
+  function openCourse(id, opts = {}) {
+    const c = id ? course(id) : null;
+    const used = new Set(S.courses.map((x) => x.color));
+    const color = c ? c.color : (COLORS.find(([, h]) => !used.has(h)) || COLORS[0])[1];
+    const count = c ? S.tasks.filter((t) => t.courseId === c.id).length : 0;
+    openSheet(`<form id="course-form" novalidate>
+      ${sheetBar(c ? "Edit course" : "New course", c ? "Save" : "Add")}
+      <div class="sheet-body">
+        <div class="fg">
+          <div class="fg-row"><label for="c-name">Name</label><input id="c-name" name="name" placeholder="Linear Algebra" value="${esc(c?.name)}" autofocus maxlength="80"></div>
+          <div class="fg-row"><label for="c-code">Code</label><input id="c-code" name="code" placeholder="MATH 1102 (optional)" value="${esc(c?.code)}" maxlength="20"></div>
+          <div class="fg-row"><span style="flex:none;width:74px;color:var(--dim)">Colour</span><div class="swatches" role="group" aria-label="Colour">
+            ${COLORS.map(([n, h]) => `<button type="button" class="swatch" style="--c:${h}" data-act="pick-color" data-color="${h}" aria-label="${n}" aria-pressed="${h === color}"></button>`).join("")}
+          </div><input type="hidden" name="color" value="${color}"></div>
+        </div>
+        <p class="hint-line" id="c-error" style="color:var(--bad)" hidden></p>
+        ${c ? `<div class="sheet-actions">
+          <button type="button" class="btn" data-act="archive-course" data-id="${c.id}">${c.archived ? "Restore course" : "Archive course"}</button>
+          <button type="button" class="btn danger" data-act="delete-course" data-id="${c.id}">Delete${count ? ` with ${plural(count, "task")}` : ""}</button>
+        </div>
+        <p class="hint-line">Archiving hides the course and its tasks once the semester ends. You can restore it any time.</p>` : ""}
+      </div></form>`, (fd) => {
+      const name = String(fd.get("name") || "").trim();
+      if (!name) { const e = $("c-error"); e.hidden = false; e.textContent = "Give the course a name."; $("c-name").focus(); return; }
+      const data = { name, code: String(fd.get("code") || "").trim(), color: String(fd.get("color")) };
+      if (c) Object.assign(c, data);
+      else { const nc = { id: uid(), archived: false, ...data }; S.courses.push(nc); if (S.view === "tasks") S.filter = nc.id; S.lastCourse = nc.id; }
+      save(); closeSheet(); render();
+      toast(c ? "Saved" : `Added ${name}`);
+    }, opts);
+  }
+
+  function openShortcuts(opts = {}) {
+    openSheet(`<form>${sheetBar("Keyboard shortcuts", "Done")}<div class="sheet-body"><div class="fg">${keysHtml()}</div></div></form>`, () => closeSheet(), opts);
+  }
+  const keysHtml = () => `<dl class="keys">
+    <dt><kbd>N</kbd><kbd>/</kbd></dt><dd>Add a task</dd>
+    <dt><kbd>J</kbd><kbd>K</kbd></dt><dd>Move down / up the list</dd>
+    <dt><kbd>X</kbd></dt><dd>Complete or reopen the selected task</dd>
+    <dt><kbd>↵</kbd><kbd>E</kbd></dt><dd>Open the selected task</dd>
+    <dt><kbd>0</kbd></dt><dd>All courses</dd>
+    <dt><kbd>1</kbd>–<kbd>9</kbd></dt><dd>Switch to a course</dd>
+    <dt><kbd>⌘</kbd><kbd>↵</kbd></dt><dd>Save in a sheet</dd>
+    <dt><kbd>esc</kbd></dt><dd>Close / leave the field</dd>
+    <dt><kbd>?</kbd></dt><dd>Show these shortcuts</dd>
+  </dl>`;
+
+  function renderCourses() {
+    const t = today();
+    const act = activeCourses();
+    const arch = S.courses.filter((c) => c.archived);
+    const card = (c) => {
+      const all = S.tasks.filter((x) => x.courseId === c.id);
+      const done = all.filter((x) => x.done).length;
+      const open = all.filter((x) => !x.done).sort(byDue);
+      const od = open.filter((x) => x.due && x.due < t).length;
+      const next = open.find((x) => x.due);
+      const nd = next ? dueInfo(next) : null;
+      const pct = all.length ? Math.round((done / all.length) * 100) : 0;
+      const codeBits = (c.code || c.name.slice(0, 3)).split(" ");
+      return `<div class="course-card" style="--c:${c.color}">
+        <button type="button" data-act="${c.archived ? "edit-course" : "open-course"}" data-id="${c.id}" style="all:unset;display:flex;align-items:center;gap:14px;flex:1;min-width:0;cursor:pointer">
+          <span class="badge">${codeBits.map(esc).join("<br>")}</span>
+          <span class="course-main">
+            <span class="name">${esc(c.name)}</span>
+            <span class="info">${od ? `<span style="color:var(--bad);font-weight:600">${od} overdue</span> · ` : ""}${open.length ? `${open.length} open` : "Nothing open"}${nd ? ` · next: ${esc(next.title)} — ${esc(nd.text)}` : ""}</span>
+            <span class="bar" aria-label="${done} of ${all.length} done"><span style="width:${pct}%"></span></span>
+          </span>
+        </button>
+        <button type="button" class="edit icon-btn" style="background:none;color:var(--dim)" data-act="edit-course" data-id="${c.id}" aria-label="Edit ${esc(c.name)}">${ico("pencil", 17)}</button>
+      </div>`;
+    };
+    $("view-courses").innerHTML = `
+      <header class="head"><div class="head-text"><div class="eyebrow">This semester</div><h1>Courses</h1><div class="sub">${act.length ? plural(act.length, "course") : "None yet"}</div></div>
+        <button type="button" class="icon-btn press" data-act="add-course" aria-label="Add course">${ico("plus", 22, 2.4)}</button></header>
+      ${act.length ? `<div class="course-list">${act.map(card).join("")}</div>` :
+        emptyHtml("book", "No courses yet", "Add the courses you're taking. Each one gets a colour so you can spot it in the task list.", `<button type="button" class="btn primary" data-act="add-course">${ico("plus", 18, 2.4)}Add course</button><button type="button" class="btn" data-act="load-sample">Load a sample semester</button>`)}
+      ${arch.length ? `<section class="sec"><div class="sec-h"><span>Archived</span><span class="n">${arch.length}</span></div><div class="course-list" style="opacity:.75">${arch.map(card).join("")}</div></section>` : ""}`;
+  }
+
+  function renderSettings() {
+    $("view-settings").innerHTML = `
+      <header class="head"><div class="head-text"><h1>Settings</h1></div></header>
+      <div class="set-group">
+        <div class="set-row"><span class="label">Appearance</span>
+          <span class="seg" role="group" aria-label="Appearance">${[["auto", "Automatic"], ["light", "Light"], ["dark", "Dark"]].map(([v, l]) => `<button type="button" data-act="theme" data-theme-choice="${v}" aria-pressed="${S.theme === v}">${l}</button>`).join("")}</span>
+        </div>
+      </div>
+      <section class="sec"><div class="sec-h"><span>Keyboard shortcuts</span></div><div class="set-group">${keysHtml()}</div></section>
+      <section class="sec"><div class="sec-h"><span>Prototype</span></div>
+        <div class="set-group">
+          <div class="set-row"><span class="label">Reset sample data<small>Four courses with tasks due around today.</small></span><button type="button" class="btn" data-act="load-sample">Reset</button></div>
+          <div class="set-row"><span class="label">Start empty<small>See the first-run screens.</small></span><button type="button" class="btn danger" data-act="start-empty">Clear</button></div>
+        </div>
+        <p class="hint-line" style="margin-top:10px">This is a clickable prototype. Your changes stay in this browser only.</p>
+      </section>`;
+  }
+
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest("[data-act]");
+    if (!a) return;
+    const id = a.dataset.id;
+    switch (a.dataset.act) {
+      case "filter": S.filter = id; S.view = "tasks"; sel = null; qaManualCourse = null; save(); render(); break;
+      case "view": S.view = a.dataset.view; save(); render(); window.scrollTo(0, 0); break;
+      case "toggle": toggleTask(id, false); break;
+      case "edit": sel = id; paintSel(); openTask(id); break;
+      case "new-task": openTask(null); break;
+      case "toggle-done-list": S.showDone = !S.showDone; save(); render(); break;
+      case "add-course": openCourse(null); break;
+      case "edit-course": openCourse(id); break;
+      case "open-course": S.filter = id; S.view = "tasks"; save(); render(); window.scrollTo(0, 0); break;
+      case "close-sheet": closeSheet(); break;
+      case "pick-kind":
+        a.parentElement.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === a)));
+        a.closest(".fg-row").querySelector('[name="kind"]').value = a.dataset.kind; break;
+      case "pick-color":
+        a.parentElement.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === a)));
+        a.closest(".fg-row").querySelector('[name="color"]').value = a.dataset.color; break;
+      case "delete-task": {
+        const i = S.tasks.findIndex((t) => t.id === id);
+        if (i < 0) break;
+        const [removed] = S.tasks.splice(i, 1);
+        save(); closeSheet(); render();
+        toast(`Deleted “${removed.title}”`, { label: "Undo", run: () => { S.tasks.splice(i, 0, removed); save(); render(); } });
+        break;
+      }
+      case "archive-course": { const c = course(id); c.archived = !c.archived; save(); closeSheet(); render(); toast(c.archived ? `Archived ${c.name}` : `Restored ${c.name}`, { label: "Undo", run: () => { c.archived = !c.archived; save(); render(); } }); break; }
+      case "delete-course": {
+        const snap = JSON.stringify({ courses: S.courses, tasks: S.tasks });
+        const c = course(id);
+        S.courses = S.courses.filter((x) => x.id !== id);
+        S.tasks = S.tasks.filter((t) => t.courseId !== id);
+        save(); closeSheet(); render();
+        toast(`Deleted ${c.name}`, { label: "Undo", run: () => { Object.assign(S, JSON.parse(snap)); save(); render(); } });
+        break;
+      }
+      case "theme": S.theme = a.dataset.themeChoice; save(); render(); break;
+      case "load-sample": { const theme = S.theme; S = seedState(); S.theme = theme; sel = null; save(); render(); toast("Loaded the sample semester"); break; }
+      case "start-empty": { const snap = JSON.stringify(S); S = { courses: [], tasks: [], filter: "all", view: "tasks", showDone: false, theme: S.theme, lastCourse: null }; sel = null; save(); render(); toast("Cleared", { label: "Undo", run: () => { S = JSON.parse(snap); save(); render(); } }); break; }
+    }
+  });
+
+  $("qa").addEventListener("submit", (e) => { e.preventDefault(); submitQuick(); });
+  $("qa-input").addEventListener("input", updateQA);
+  $("qa-course").addEventListener("change", (e) => {
+    qaManualCourse = e.target.value;
+    const c = course(qaManualCourse);
+    $("qa-dot").style.setProperty("--c", c ? c.color : "var(--accent)");
+    $("qa-input").focus();
+  });
+
+  function moveSel(dir) {
+    const rows = [...document.querySelectorAll("#list .row")];
+    if (!rows.length) return;
+    let i = rows.findIndex((r) => r.dataset.id === sel);
+    i = i < 0 ? (dir > 0 ? 0 : rows.length - 1) : Math.max(0, Math.min(rows.length - 1, i + dir));
+    sel = rows[i].dataset.id;
+    paintSel();
+    rows[i].scrollIntoView({ block: "nearest" });
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if (dlg.open) {
+      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); dlg.querySelector("form")?.requestSubmit(); }
+      return;
+    }
+    const tag = e.target.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || e.target.isContentEditable) {
+      if (e.key === "Escape") { e.target.blur(); }
+      return;
+    }
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if ((e.key === "Enter" || e.key === " ") && e.target.closest("button, a")) return;
+    const k = e.key;
+    if (k === "n" || k === "N" || k === "/") {
+      e.preventDefault();
+      if (S.view !== "tasks") { S.view = "tasks"; save(); render(); }
+      if (!$("qa").hidden) { $("qa-input").focus(); $("qa-input").scrollIntoView({ block: "nearest" }); }
+      else openCourse(null, { instant: true });
+      return;
+    }
+    if (k === "?") { e.preventDefault(); openShortcuts({ instant: true }); return; }
+    if (/^[0-9]$/.test(k)) {
+      const n = Number(k);
+      const target = n === 0 ? "all" : activeCourses()[n - 1]?.id;
+      if (!target) return;
+      S.filter = target; S.view = "tasks"; sel = null; qaManualCourse = null; save(); render();
+      return;
+    }
+    if (S.view !== "tasks") return;
+    if (k === "j" || k === "ArrowDown") { e.preventDefault(); moveSel(1); }
+    else if (k === "k" || k === "ArrowUp") { e.preventDefault(); moveSel(-1); }
+    else if ((k === "x" || k === " ") && sel) { e.preventDefault(); toggleTask(sel, true); }
+    else if ((k === "Enter" || k === "e") && sel) { e.preventDefault(); openTask(sel, { instant: true }); }
+    else if (k === "Escape" && sel) { sel = null; paintSel(); }
+  });
+
+  hydrateIcons();
+  render();
+})();
+</script>

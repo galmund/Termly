@@ -1,0 +1,57 @@
+// Termly — to-dos per university course.
+// Docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum TaskKind {
+  ASSIGNMENT
+  EXAM
+  READING
+  OTHER
+}
+
+model Course {
+  id        String   @id @default(cuid())
+  name      String
+  /// As printed in the course catalogue, e.g. "CS 2041". Optional.
+  code      String?
+  /// Key into COURSE_COLORS (src/lib/labels.ts), stored as the hex itself.
+  color     String
+  sortOrder Int      @default(0)
+  /// Archived courses (last semester) drop out of the filters and the task list.
+  archived  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tasks Task[]
+
+  @@index([archived, sortOrder])
+}
+
+model Task {
+  id        String    @id @default(cuid())
+  courseId  String
+  title     String
+  /// Wall-clock day as entered ("2026-12-04"), never converted between time zones.
+  dueDate   String?
+  /// Wall-clock time as entered ("23:59").
+  dueTime   String?
+  kind      TaskKind  @default(OTHER)
+  notes     String?
+  done      Boolean   @default(false)
+  doneAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@index([courseId, done])
+  @@index([done, dueDate])
+}
