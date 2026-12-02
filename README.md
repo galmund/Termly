@@ -40,6 +40,7 @@ The same as `gymApp` and `japanTrip`, on purpose:
 | Styling | **Tailwind CSS v4** + **lucide-react**. iOS system styling with a blue accent and one colour per course; light mode is the same token list overridden under `prefers-color-scheme` and `[data-theme]`. |
 | Database | **Neon Serverless Postgres** (free tier — no inactivity deletion). |
 | ORM | **Prisma 7** with the `@prisma/adapter-pg` driver adapter. |
+| Sign-in | **Better Auth** with **Google**, limited to an invite list (`ALLOWED_EMAILS`). Each account sees only its own courses and tasks. |
 | Hosting | **Vercel Hobby** (free). |
 
 <br>
@@ -54,16 +55,20 @@ docker run -d --name termly-db -p 5434:5432 -e POSTGRES_USER=termly -e POSTGRES_
 cp .env.example .env
 # DATABASE_URL="postgresql://termly:termly@localhost:5434/termly"
 # DIRECT_URL="postgresql://termly:termly@localhost:5434/termly"
+# BETTER_AUTH_SECRET=$(openssl rand -base64 32), GOOGLE_CLIENT_ID/SECRET, ALLOWED_EMAILS=you@gmail.com
 npm install
 npm run db:deploy
-npm run db:seed    # optional: a sample semester (4 courses, 16 tasks around today)
-npm run dev
+npm run dev -- --port 3200
 ```
 
-Open **http://localhost:3000** in the browser's device toolbar at iPhone size.
+Open **http://localhost:3200**, sign in with Google, then optionally `npm run db:seed` to give that account a sample semester (4 courses, 16 tasks around today). With several accounts, pick one with `SEED_EMAIL=you@gmail.com`.
+
+Open it in the browser's device toolbar at iPhone size.
 The service worker only registers in production builds (`npm run build && npm start`).
 
-`db:seed` refuses to touch a database that already has courses; `SEED_FORCE=1 npm run db:seed` wipes them and reseeds.
+`db:seed` refuses to touch an account that already has courses; `SEED_FORCE=1 npm run db:seed` wipes that account's courses and reseeds.
+
+`npm run test:isolation` (with the dev server running on port 3200) creates two throwaway accounts and checks that neither can see or change the other's data, that signed-out and uninvited visitors are sent to sign-in, and that every query in `actions.ts` is scoped to the signed-in user.
 
 | Script | Does |
 | ------ | ---- |
@@ -72,7 +77,8 @@ The service worker only registers in production builds (`npm run build && npm st
 | `npm run lint` / `typecheck` | ESLint / TypeScript |
 | `npm run db:migrate` | Create + apply a migration (dev) |
 | `npm run db:deploy` | Apply existing migrations (prod) |
-| `npm run db:seed` | Sample semester for local use |
+| `npm run db:seed` | Sample semester for your account (local use) |
+| `npm run test:isolation` | Per-account data isolation check |
 | `npm run db:studio` | Prisma Studio — browse the data |
 | `npm run icons` | Regenerate the app icons |
 
@@ -82,10 +88,21 @@ The service worker only registers in production builds (`npm run build && npm st
 
 1. In **[Neon](https://console.neon.tech)**, create a project called `termly` (region `aws-eu-central-1` is closest to Israel). Copy the **pooled** (`-pooler`) and **direct** connection strings and change `sslmode=require` to `sslmode=verify-full` in both.
 2. Point `.env` at them and run `npm run db:deploy` once.
-3. Import the repo at **[vercel.com/new](https://vercel.com/new)** and add `DATABASE_URL` (pooled) and `DIRECT_URL` (direct) for Production and Preview. Deploy.
-4. On the phone: open the URL in Safari → **Share → Add to Home Screen**.
+3. In **[Google Cloud Console](https://console.cloud.google.com/apis/credentials)**, create an **OAuth client ID** (Web application). Authorized redirect URIs: `http://localhost:3200/api/auth/callback/google` and `https://<your-app>.vercel.app/api/auth/callback/google`. On the consent screen, choose **External**, and add each friend under **Test users** while the app is in Testing.
+4. Import the repo at **[vercel.com/new](https://vercel.com/new)** and add these for Production (and Preview if you use it), then deploy:
 
-> There's no login, by choice — anyone with the URL can see and edit the tasks. Keep the URL to yourself.
+   | Variable | Value |
+   | -------- | ----- |
+   | `DATABASE_URL` | Neon pooled string |
+   | `DIRECT_URL` | Neon direct string |
+   | `BETTER_AUTH_SECRET` | `openssl rand -base64 32` |
+   | `BETTER_AUTH_URL` | `https://<your-app>.vercel.app` |
+   | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | From step 3 |
+   | `ALLOWED_EMAILS` | `you@gmail.com,friend@gmail.com` |
+
+5. On the phone: open the URL in Safari → **Share → Add to Home Screen**.
+
+**Inviting someone:** add their Google address to `ALLOWED_EMAILS` in Vercel and redeploy (and to Test users in Google Cloud while the app is in Testing). Removing an address locks that account out at its next request; its data stays in the database.
 
 **Later schema changes:** edit `prisma/schema.prisma`, run `npx prisma migrate dev --name what_changed`, commit the migration, then `npm run db:deploy` against production.
 
@@ -94,9 +111,10 @@ The service worker only registers in production builds (`npm run build && npm st
 ## Data model
 
 ```
-Course   name, code, colour, sortOrder, archived
-  └── Task   title, dueDate, dueTime, ASSIGNMENT | EXAM | READING | OTHER,
-             notes, done, doneAt
+User (Better Auth: Session, Account, Verification)
+└── Course   name, code, colour, sortOrder, archived
+      └── Task   title, dueDate, dueTime, ASSIGNMENT | EXAM | READING | OTHER,
+                 notes, done, doneAt
 ```
 
 - Deleting a course deletes its tasks; archiving keeps them and hides both.

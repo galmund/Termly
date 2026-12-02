@@ -1,11 +1,7 @@
-import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { DeviceSync } from "@/components/DeviceSync";
-import { Sidebar, TabBar } from "@/components/Navigation";
-import { QueueSync } from "@/components/QueueSync";
-import { Shortcuts } from "@/components/Shortcuts";
 import { ToastProvider } from "@/components/Toast";
-import { getSidebarCourses, getThemeChoice, type SidebarCourse } from "@/lib/data";
+import { getThemeChoice } from "@/lib/data";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -48,21 +44,11 @@ export async function generateViewport(): Promise<Viewport> {
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [theme, courses] = await Promise.all([getThemeChoice(), getSidebarCourses().catch((): SidebarCourse[] => [])]);
+  const theme = await getThemeChoice();
   return (
     <html lang="en" data-theme={theme === "auto" ? undefined : theme}>
       <body className="min-h-dvh">
-        <ToastProvider>
-          <Suspense>
-            <Sidebar courses={courses} />
-            <Shortcuts courseIds={courses.map((course) => course.id)} />
-          </Suspense>
-          <div className="lg:pl-[var(--sidebar-w)]">
-            <main className="mx-auto w-full max-w-xl px-4 lg:max-w-3xl lg:px-10">{children}</main>
-          </div>
-          <TabBar />
-          <QueueSync />
-        </ToastProvider>
+        <ToastProvider>{children}</ToastProvider>
         <DeviceSync />
       </body>
     </html>

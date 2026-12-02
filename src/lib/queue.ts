@@ -44,6 +44,10 @@ export function enqueue(edit: QueuedEdit) {
   write([...queuedEdits().filter((entry) => entry.key !== edit.key), edit]);
 }
 
+export function clearQueue() {
+  write(EMPTY);
+}
+
 export function forget(key: string) {
   if (queuedEdits().some((entry) => entry.key === key)) write(queuedEdits().filter((entry) => entry.key !== key));
 }

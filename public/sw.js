@@ -1,4 +1,4 @@
-const VERSION = "termly-v1";
+const VERSION = "termly-v2";
 const STATIC_CACHE = `${VERSION}-static`;
 const PAGE_CACHE = `${VERSION}-pages`;
 const ROUTES = ["/", "/courses", "/settings"];
@@ -88,6 +88,10 @@ async function saveForOffline() {
 
 self.addEventListener("message", (event) => {
   if (event.data === "save-for-offline") event.waitUntil(saveForOffline());
+  if (event.data === "forget-pages") {
+    lastSaved = Date.now();
+    event.waitUntil(caches.delete(PAGE_CACHE));
+  }
 });
 
 self.addEventListener("fetch", (event) => {
@@ -109,7 +113,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          if (response.ok && url.search === "" && ROUTES.includes(url.pathname)) {
+          if (response.ok && !response.redirected && url.search === "" && ROUTES.includes(url.pathname)) {
             const copy = response.clone();
             savePage(url.pathname, copy);
           }

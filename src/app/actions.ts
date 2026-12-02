@@ -6,6 +6,7 @@ import { prisma } from "@/lib/db";
 import { isClock, isIsoDay, normalizeClock } from "@/lib/dates";
 import { isCourseColor, isTaskKind, nextCourseColor, type TaskKind } from "@/lib/labels";
 import { THEME_COOKIE, TIME_ZONE_COOKIE, type ThemeChoice } from "@/lib/cookies";
+import { requireUserId } from "@/lib/session";
 
 export type ActionResult = { ok: true; message?: string; id?: string } | { ok: false; error: string };
 
@@ -76,9 +77,9 @@ function dueTime(value: unknown): string | null {
   return normalized;
 }
 
-async function activeCourseId(value: unknown): Promise<string> {
+async function ownCourseId(userId: string, value: unknown): Promise<string> {
   const id = requiredText(value, "Course", 40);
-  const course = await prisma.course.findUnique({ where: { id }, select: { id: true } });
+  const course = await prisma.course.findFirst({ where: { id, userId }, select: { id: true } });
   if (!course) throw new InvalidInput("That course no longer exists.");
   return course.id;
 }
@@ -99,6 +100,7 @@ export async function setAppearance(choice: ThemeChoice): Promise<void> {
 
 export async function saveCourse(_: ActionResult | null, form: FormData): Promise<ActionResult> {
   return attempt(async () => {
+    const userId = await requireUserId();
     const id = clean(form.get("id"), "Course", 40);
     const color = form.get("color");
     const fields = {
@@ -106,13 +108,14 @@ export async function saveCourse(_: ActionResult | null, form: FormData): Promis
       code: clean(form.get("code"), "Course code", 20),
     };
     if (id) {
-      await prisma.course.update({ where: { id }, data: { ...fields, ...(isCourseColor(color) ? { color } : {}) } });
+      await prisma.course.update({ where: { id, userId }, data: { ...fields, ...(isCourseColor(color) ? { color } : {}) } });
       return { message: "Course saved", id };
     }
-    const existing = await prisma.course.findMany({ select: { color: true, sortOrder: true } });
+    const existing = await prisma.course.findMany({ where: { userId }, select: { color: true, sortOrder: true } });
     const created = await prisma.course.create({
       data: {
         ...fields,
+        userId,
         color: isCourseColor(color) ? color : nextCourseColor(existing.map((course) => course.color)),
         sortOrder: Math.max(0, ...existing.map((course) => course.sortOrder + 1)),
       },
@@ -124,14 +127,16 @@ export async function saveCourse(_: ActionResult | null, form: FormData): Promis
 
 export async function setCourseArchived(id: string, archived: boolean): Promise<ActionResult> {
   return attempt(async () => {
-    await prisma.course.update({ where: { id }, data: { archived } });
+    const userId = await requireUserId();
+    await prisma.course.update({ where: { id, userId }, data: { archived } });
   });
 }
 
 export async function moveCourse(id: string, direction: -1 | 1): Promise<ActionResult> {
   return attempt(async () => {
+    const userId = await requireUserId();
     const courses = await prisma.course.findMany({
-      where: { archived: false },
+      where: { userId, archived: false },
       orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
       select: { id: true },
     });
@@ -140,13 +145,14 @@ export async function moveCourse(id: string, direction: -1 | 1): Promise<ActionR
     if (from < 0 || to < 0 || to >= courses.length) return;
     const order = courses.map((course) => course.id);
     [order[from], order[to]] = [order[to], order[from]];
-    await prisma.$transaction(order.map((courseId, index) => prisma.course.update({ where: { id: courseId }, data: { sortOrder: index } })));
+    await prisma.$transaction(order.map((courseId, index) => prisma.course.update({ where: { id: courseId, userId }, data: { sortOrder: index } })));
   });
 }
 
 export async function deleteCourse(id: string): Promise<ActionResult> {
   return attempt(async () => {
-    const course = await prisma.course.delete({ where: { id } });
+    const userId = await requireUserId();
+    const course = await prisma.course.delete({ where: { id, userId } });
     return `Deleted ${course.name}`;
   });
 }
@@ -160,12 +166,13 @@ export async function addTask(input: {
   kind: string;
 }): Promise<ActionResult> {
   return attempt(async () => {
+    const userId = await requireUserId();
     if (!/^[a-z0-9]{12,40}$/.test(input.id)) throw new InvalidInput("Couldn't add that task — try again.");
     const task = await prisma.task.create({
       data: {
         id: input.id,
         title: requiredText(input.title, "Task", 200),
-        courseId: await activeCourseId(input.courseId),
+        courseId: await ownCourseId(userId, input.courseId),
         dueDate: dueDate(input.dueDate),
         dueTime: dueTime(input.dueTime),
         kind: isTaskKind(input.kind) ? input.kind : "OTHER",
@@ -178,18 +185,19 @@ export async function addTask(input: {
 
 export async function saveTask(_: ActionResult | null, form: FormData): Promise<ActionResult> {
   return attempt(async () => {
+    const userId = await requireUserId();
     const id = clean(form.get("id"), "Task", 40);
     const kind = form.get("kind");
     const fields = {
       title: requiredText(form.get("title"), "Task", 200),
-      courseId: await activeCourseId(form.get("courseId")),
+      courseId: await ownCourseId(userId, form.get("courseId")),
       dueDate: dueDate(form.get("dueDate")),
       dueTime: dueTime(form.get("dueTime")),
       kind: isTaskKind(kind) ? kind : "OTHER",
       notes: clean(form.get("notes"), "Notes", 4000),
     };
     if (id) {
-      await prisma.task.update({ where: { id }, data: fields });
+      await prisma.task.update({ where: { id, course: { userId } }, data: fields });
       return { message: "Task saved", id };
     }
     const created = await prisma.task.create({ data: fields, select: { id: true } });
@@ -199,14 +207,16 @@ export async function saveTask(_: ActionResult | null, form: FormData): Promise<
 
 export async function setTaskDone(id: string, done: boolean): Promise<ActionResult> {
   return attempt(async () => {
-    await prisma.task.update({ where: { id }, data: { done, doneAt: done ? new Date() : null } });
+    const userId = await requireUserId();
+    await prisma.task.update({ where: { id, course: { userId } }, data: { done, doneAt: done ? new Date() : null } });
   });
 }
 
 export async function deleteTask(id: string): Promise<ActionResult & { snapshot?: TaskSnapshot }> {
   let snapshot: TaskSnapshot | undefined;
   const result = await attempt(async () => {
-    const task = await prisma.task.delete({ where: { id } });
+    const userId = await requireUserId();
+    const task = await prisma.task.delete({ where: { id, course: { userId } } });
     snapshot = { ...task, createdAt: task.createdAt.toISOString() };
   });
   return result.ok ? { ...result, snapshot } : result;
@@ -214,10 +224,11 @@ export async function deleteTask(id: string): Promise<ActionResult & { snapshot?
 
 export async function restoreTask(snapshot: TaskSnapshot): Promise<ActionResult> {
   return attempt(async () => {
+    const userId = await requireUserId();
     await prisma.task.create({
       data: {
         id: requiredText(snapshot.id, "Task", 40),
-        courseId: await activeCourseId(snapshot.courseId),
+        courseId: await ownCourseId(userId, snapshot.courseId),
         title: requiredText(snapshot.title, "Task", 200),
         dueDate: dueDate(snapshot.dueDate),
         dueTime: dueTime(snapshot.dueTime),

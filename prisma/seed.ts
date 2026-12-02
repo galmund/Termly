@@ -46,17 +46,25 @@ const TASKS: SeedTask[] = [
 ];
 
 async function main() {
-  const existing = await prisma.course.count();
-  if (existing > 0 && process.env.SEED_FORCE !== "1") {
-    console.log(`Skipped: the database already has ${existing} course(s). Run with SEED_FORCE=1 to wipe and reseed.`);
+  const email = process.env.SEED_EMAIL?.trim().toLowerCase();
+  const user = email
+    ? await prisma.user.findUnique({ where: { email } })
+    : await prisma.user.findFirst({ orderBy: { createdAt: "asc" } });
+  if (!user) {
+    console.log(email ? `Skipped: no account for ${email} yet. Sign in once, then seed.` : "Skipped: sign in once so there's an account to seed.");
     return;
   }
-  if (existing > 0) await prisma.course.deleteMany();
+  const existing = await prisma.course.count({ where: { userId: user.id } });
+  if (existing > 0 && process.env.SEED_FORCE !== "1") {
+    console.log(`Skipped: ${user.email} already has ${existing} course(s). Run with SEED_FORCE=1 to wipe and reseed.`);
+    return;
+  }
+  if (existing > 0) await prisma.course.deleteMany({ where: { userId: user.id } });
 
   const ids = new Map<string, string>();
   for (const [index, course] of COURSES.entries()) {
     const created = await prisma.course.create({
-      data: { name: course.name, code: course.code, color: course.color, sortOrder: index },
+      data: { userId: user.id, name: course.name, code: course.code, color: course.color, sortOrder: index },
     });
     ids.set(course.key, created.id);
   }
